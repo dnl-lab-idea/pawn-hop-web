@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<title>R3 Pawn Hop</title>
+<title>R4 Pawn Hop</title>
 <meta name="claude:search" content="Pawn Hop is a one-player arcade game on a white and light blue chessboard. Swipe to make a pawn hop, collect bread and dodge lasers, meteors and saw blades. It has levels, checkpoints and a shop.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -48,13 +48,17 @@ button:disabled{opacity:.45}
 #qr{background:#fff;padding:12px;border-radius:14px;margin:8px 0;line-height:0}#qr svg{width:200px;height:200px}
 textarea{width:min(340px,100%);height:110px;border-radius:12px;padding:8px;font:12px monospace;-webkit-user-select:text;user-select:text;margin:6px 0}
 select{font:inherit;font-size:17px;border-radius:12px;padding:8px}
+input#askName{font:inherit;font-size:20px;border-radius:12px;border:0;padding:12px;width:min(300px,100%);margin:8px 0;text-align:center;-webkit-user-select:text;user-select:text;touch-action:auto}
+[hidden]{display:none!important}
+.bars{display:flex;gap:5px;margin-top:7px}.bars b{width:30px;height:9px;border-radius:5px;background:rgba(255,255,255,.22)}.bars b.on{background:#ffd04d}
+.slot{flex-direction:column;align-items:stretch;text-align:center}.slot div{display:flex;gap:8px;justify-content:center}
 ol{margin:0 0 12px 22px;max-width:320px;line-height:1.45}li{margin:7px 0}
 @media (prefers-reduced-motion:reduce){.title,#big.pop{animation:none}}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
-<div class="hud" id="hudL"><div class="pill"><span id="hBreadIcon"></span> <b id="hBread">0</b></div></div>
+<div class="hud" id="hudL"><div class="pill"><span id="hBreadIcon"></span> <b id="hBread">0</b></div><div class="pill" id="hShield"></div></div>
 <div class="hud" id="hudR"><div class="pill" id="hLevel">LV1</div><button class="small" id="pauseBtn">❚❚</button></div>
 <button id="shakeBtn"></button>
 <div id="big"></div>
@@ -113,11 +117,21 @@ ol{margin:0 0 12px 22px;max-width:320px;line-height:1.45}li{margin:7px 0}
  <button data-go="home" data-t="back"></button>
 </section>
 
-<section class="screen over" id="confirm">
- <h2 data-t="newG"></h2>
- <p data-t="newQ"></p>
- <button class="main" id="newYes" data-t="newY"></button>
- <button id="newNo" data-t="cancel"></button>
+<section class="screen over" id="ask">
+ <h2 id="askTitle"></h2>
+ <p id="askText"></p>
+ <input id="askName" maxlength="20" autocomplete="off">
+ <div id="askBtns" style="display:contents"></div>
+</section>
+
+<section class="screen" id="saves">
+ <h2 data-t="saves"></h2>
+ <button class="main" id="saveThisBtn" data-t="saveThis"></button>
+ <div id="slots" style="display:contents"></div>
+ <button id="impGame" data-t="imp"></button>
+ <textarea id="expGame" hidden readonly></textarea>
+ <p id="savesMsg"></p>
+ <button data-go="settings" data-t="back"></button>
 </section>
 
 <section class="screen" id="settings">
@@ -126,6 +140,7 @@ ol{margin:0 0 12px 22px;max-width:320px;line-height:1.45}li{margin:7px 0}
  <div class="card"><span data-t="sound"></span><button class="small" id="soundBtn"></button></div>
  <div class="card"><span><span data-t="vibe"></span><small data-t="noVibe" id="noVibe" hidden></small></span><button class="small" id="vibeBtn"></button></div>
  <button data-t="newG" id="newBtn"></button>
+ <button data-t="saves" id="savesBtn"></button>
  <button data-t="howTitle" id="howBtn"></button>
  <button data-t="exp" id="expBtn"></button>
  <button data-t="imp" id="impBtn"></button>
@@ -2437,24 +2452,27 @@ var qrcode = function() {
 </script>
 <script>
 "use strict";
-const VERSION="R3", $=id=>document.getElementById(id);
+const VERSION="R4", $=id=>document.getElementById(id);
 const L={
-it:{best:"Record: {n}",newG:"Nuova partita",newQ:"Ricominciare dal livello 1? Punti, pane, acquisti e record restano.",newY:"Sì, ricomincia",cancel:"Annulla",vibe:"Vibrazione",noVibe:"Questo telefono non permette alla pagina di vibrare.",ver:"Versione",play:"GIOCA",shop:"Negozio",share:"Condividi l'app",settings:"Impostazioni",pick:"Scegli il colore del pedone",go:"Via!",back:"Indietro",home:"Inizio",howTitle:"Come si gioca",ok:"Ho capito",skip:"Salta",paused:"Pausa",resume:"Continua",over:"Partita finita",retry:"Riprova dal livello {n}",info:"Sei arrivato al livello {l}. Punti fatti: {p}",wa:"Suggerisci con WhatsApp",waMsg:"Prova Pawn Hop, il gioco del pedone saltellante!",noLink:"Il link per gli amici arriva quando la pagina web è pubblicata.",lang:"Lingua",sound:"Musica e suoni",on:"Sì",off:"No",exp:"Esporta tutti i dati",imp:"Importa dati",copy:"Copia il testo qui sotto e salvalo in un file .dnl",saved:"Dati esportati",done:"Dati importati",bad:"Questo file non è di Pawn Hop. Scegli il file giusto.",other:"Questo file è di {a}, non di Pawn Hop. Scegli il file giusto.",getApp:"Vuoi scaricare l'applicazione giusta?",wallet:"Punti: {p}  ·  Pane: {b}",buy:"Compra",use:"Indossa",used:"Indossato",max:"Al massimo",gold:"Pane d'oro",goldD:"Ogni {s} s · vale 5 pani e ti rende immune 5 s",goldN:"Esce ogni tanto · vale 5 pani e ti rende immune 5 s",shakeI:"Scuoti-pane",shakeD:"Ne hai {n}. Uno per livello",shakeB:"Scuoti il pane",banana:"Banana sbucciata",pirate:"Cappello da pirata",straw:"Cappello di paglia",bandana:"Bandana",crown:"Corona",prop:"Cappello con elica",none:"Nessun cappello",free:"Si sblocca al livello {n}",gift:"Nuovo cappello!",mushroom:"Fungo",donut:"Ciambella",wizard:"Cappello da mago",frog:"Ranocchio",tut:["Striscia il dito: il pedone ti segue saltando una casella alla volta.","Prendi il pane. Non è obbligatorio.","Quando una fila si illumina, spostati: sta arrivando il laser.","Meteoriti (mirino rosso) e lame (squarcio) arrivano più avanti.","Resisti 1 minuto e mezzo per passare il livello. Checkpoint ogni 5 livelli."]},
-en:{best:"Best: {n}",newG:"New game",newQ:"Start again from level 1? Points, bread, purchases and best score are kept.",newY:"Yes, restart",cancel:"Cancel",vibe:"Vibration",noVibe:"This phone does not let the page vibrate.",ver:"Version",play:"PLAY",shop:"Shop",share:"Share the app",settings:"Settings",pick:"Choose your pawn's colour",go:"Go!",back:"Back",home:"Home",howTitle:"How to play",ok:"Got it",skip:"Skip",paused:"Paused",resume:"Resume",over:"Game over",retry:"Retry from level {n}",info:"You reached level {l}. Points scored: {p}",wa:"Suggest on WhatsApp",waMsg:"Try Pawn Hop, the hopping pawn game!",noLink:"The link for friends is ready once the web page is published.",lang:"Language",sound:"Music and sounds",on:"On",off:"Off",exp:"Export all data",imp:"Import data",copy:"Copy the text below and save it as a .dnl file",saved:"Data exported",done:"Data imported",bad:"This file is not from Pawn Hop. Pick the right file.",other:"This file is from {a}, not from Pawn Hop. Pick the right file.",getApp:"Get the right app?",wallet:"Points: {p}  ·  Bread: {b}",buy:"Buy",use:"Wear",used:"Wearing",max:"Maxed",gold:"Golden bread",goldD:"Every {s} s · worth 5 bread, 5 s of immunity",goldN:"Appears now and then · worth 5 bread, 5 s of immunity",shakeI:"Bread shake",shakeD:"You have {n}. One per level",shakeB:"Shake the bread",banana:"Peeled banana",pirate:"Pirate hat",straw:"Straw hat",bandana:"Bandana",crown:"Crown",prop:"Propeller cap",none:"No hat",free:"Unlocks at level {n}",gift:"New hat!",mushroom:"Mushroom",donut:"Donut",wizard:"Wizard hat",frog:"Little frog",tut:["Swipe: the pawn follows your finger, one square per hop.","Grab the bread. It's optional.","When a line lights up, move: a laser is coming.","Meteors (red crosshair) and blades (slashes) come later.","Survive a minute and a half to level up. Checkpoint every 5 levels."]},
-es:{best:"Récord: {n}",newG:"Nueva partida",newQ:"¿Volver a empezar desde el nivel 1? Puntos, pan, compras y récord se conservan.",newY:"Sí, empezar",cancel:"Cancelar",vibe:"Vibración",noVibe:"Este teléfono no permite que la página vibre.",ver:"Versión",play:"JUGAR",shop:"Tienda",share:"Compartir la app",settings:"Ajustes",pick:"Elige el color del peón",go:"¡Ya!",back:"Atrás",home:"Inicio",howTitle:"Cómo se juega",ok:"Entendido",skip:"Saltar",paused:"Pausa",resume:"Seguir",over:"Fin de la partida",retry:"Reintentar desde el nivel {n}",info:"Has llegado al nivel {l}. Puntos logrados: {p}",wa:"Recomendar por WhatsApp",waMsg:"¡Prueba Pawn Hop, el juego del peón saltarín!",noLink:"El enlace para amigos estará listo cuando se publique la página web.",lang:"Idioma",sound:"Música y sonidos",on:"Sí",off:"No",exp:"Exportar todos los datos",imp:"Importar datos",copy:"Copia el texto de abajo y guárdalo en un archivo .dnl",saved:"Datos exportados",done:"Datos importados",bad:"Este archivo no es de Pawn Hop. Elige el archivo correcto.",other:"Este archivo es de {a}, no de Pawn Hop. Elige el archivo correcto.",getApp:"¿Descargar la app correcta?",wallet:"Puntos: {p}  ·  Pan: {b}",buy:"Comprar",use:"Poner",used:"Puesto",max:"Al máximo",gold:"Pan de oro",goldD:"Cada {s} s · vale 5 panes y da 5 s de inmunidad",goldN:"Sale de vez en cuando · vale 5 panes y da 5 s de inmunidad",shakeI:"Sacude-pan",shakeD:"Tienes {n}. Uno por nivel",shakeB:"Sacudir el pan",banana:"Plátano pelado",pirate:"Sombrero pirata",straw:"Sombrero de paja",bandana:"Pañuelo",crown:"Corona",prop:"Gorra con hélice",none:"Sin sombrero",free:"Se desbloquea en el nivel {n}",gift:"¡Sombrero nuevo!",mushroom:"Seta",donut:"Rosquilla",wizard:"Sombrero de mago",frog:"Ranita",tut:["Desliza el dedo: el peón te sigue saltando de casilla en casilla.","Coge el pan. No es obligatorio.","Cuando se ilumine una fila, muévete: llega el láser.","Meteoritos (mira roja) y cuchillas (cortes) llegan más adelante.","Aguanta un minuto y medio para subir de nivel. Control cada 5 niveles."]},
-de:{best:"Rekord: {n}",newG:"Neues Spiel",newQ:"Wieder ab Level 1 beginnen? Punkte, Brot, Käufe und Rekord bleiben.",newY:"Ja, neu starten",cancel:"Abbrechen",vibe:"Vibration",noVibe:"Dieses Handy lässt die Seite nicht vibrieren.",ver:"Version",play:"SPIELEN",shop:"Laden",share:"App teilen",settings:"Einstellungen",pick:"Wähle die Farbe des Bauern",go:"Los!",back:"Zurück",home:"Start",howTitle:"So wird gespielt",ok:"Alles klar",skip:"Überspringen",paused:"Pause",resume:"Weiter",over:"Spiel vorbei",retry:"Neu ab Level {n}",info:"Du hast Level {l} erreicht. Erzielte Punkte: {p}",wa:"Per WhatsApp empfehlen",waMsg:"Probier Pawn Hop, das Spiel mit dem hüpfenden Bauern!",noLink:"Der Link für Freunde ist da, sobald die Webseite veröffentlicht ist.",lang:"Sprache",sound:"Musik und Töne",on:"An",off:"Aus",exp:"Alle Daten exportieren",imp:"Daten importieren",copy:"Kopiere den Text unten und speichere ihn als .dnl-Datei",saved:"Daten exportiert",done:"Daten importiert",bad:"Diese Datei ist nicht von Pawn Hop. Wähle die richtige Datei.",other:"Diese Datei ist von {a}, nicht von Pawn Hop. Wähle die richtige Datei.",getApp:"Die richtige App laden?",wallet:"Punkte: {p}  ·  Brot: {b}",buy:"Kaufen",use:"Aufsetzen",used:"Aufgesetzt",max:"Maximum",gold:"Goldbrot",goldD:"Alle {s} s · zählt 5 Brote, 5 s unverwundbar",goldN:"Erscheint ab und zu · zählt 5 Brote, 5 s unverwundbar",shakeI:"Brot-Schüttler",shakeD:"Du hast {n}. Einer pro Level",shakeB:"Brot schütteln",banana:"Geschälte Banane",pirate:"Piratenhut",straw:"Strohhut",bandana:"Kopftuch",crown:"Krone",prop:"Propellermütze",none:"Kein Hut",free:"Ab Level {n} freigeschaltet",gift:"Neuer Hut!",mushroom:"Pilz",donut:"Donut",wizard:"Zauberhut",frog:"Fröschlein",tut:["Wische: Der Bauer folgt deinem Finger, Feld für Feld.","Sammle Brot. Es ist freiwillig.","Wenn eine Reihe leuchtet, weg da: Der Laser kommt.","Meteoriten (rotes Fadenkreuz) und Klingen (Risse) kommen später.","Überlebe anderthalb Minuten für das nächste Level. Checkpoint alle 5 Level."]},
-fr:{best:"Record : {n}",newG:"Nouvelle partie",newQ:"Recommencer au niveau 1 ? Points, pain, achats et record sont conservés.",newY:"Oui, recommencer",cancel:"Annuler",vibe:"Vibration",noVibe:"Ce téléphone ne permet pas à la page de vibrer.",ver:"Version",play:"JOUER",shop:"Boutique",share:"Partager l'appli",settings:"Réglages",pick:"Choisis la couleur du pion",go:"Go !",back:"Retour",home:"Accueil",howTitle:"Comment jouer",ok:"Compris",skip:"Passer",paused:"Pause",resume:"Reprendre",over:"Partie terminée",retry:"Rejouer au niveau {n}",info:"Tu as atteint le niveau {l}. Points marqués : {p}",wa:"Suggérer par WhatsApp",waMsg:"Essaie Pawn Hop, le jeu du pion sauteur !",noLink:"Le lien pour les amis sera prêt une fois la page web publiée.",lang:"Langue",sound:"Musique et sons",on:"Oui",off:"Non",exp:"Exporter toutes les données",imp:"Importer des données",copy:"Copie le texte ci-dessous et enregistre-le en fichier .dnl",saved:"Données exportées",done:"Données importées",bad:"Ce fichier ne vient pas de Pawn Hop. Choisis le bon fichier.",other:"Ce fichier vient de {a}, pas de Pawn Hop. Choisis le bon fichier.",getApp:"Télécharger la bonne appli ?",wallet:"Points : {p}  ·  Pain : {b}",buy:"Acheter",use:"Porter",used:"Porté",max:"Au maximum",gold:"Pain d'or",goldD:"Toutes les {s} s · vaut 5 pains, 5 s d'immunité",goldN:"Apparaît parfois · vaut 5 pains, 5 s d'immunité",shakeI:"Secoue-pain",shakeD:"Tu en as {n}. Un par niveau",shakeB:"Secouer le pain",banana:"Banane épluchée",pirate:"Chapeau de pirate",straw:"Chapeau de paille",bandana:"Bandana",crown:"Couronne",prop:"Casquette à hélice",none:"Sans chapeau",free:"Débloqué au niveau {n}",gift:"Nouveau chapeau !",mushroom:"Champignon",donut:"Beignet",wizard:"Chapeau de magicien",frog:"Grenouille",tut:["Glisse le doigt : le pion te suit, une case par saut.","Attrape le pain. Ce n'est pas obligatoire.","Quand une rangée s'allume, bouge : le laser arrive.","Météorites (viseur rouge) et lames (entailles) viennent plus tard.","Tiens une minute et demie pour changer de niveau. Point de contrôle tous les 5 niveaux."]}
+it:{saves:"Partite salvate",saveQ:"Vuoi salvare questa partita?",saveQt:"Se scegli No, i progressi di questa partita si cancellano.",yes:"Sì",no:"No",nameT:"Nome o nickname",doSave:"Salva",saveThis:"Salva questa partita",savedNew:"La partita di {a} è salvata. Iniziarne una nuova da zero?",resumeG:"Riprendi",del:"Cancella",delQ:"Cancellare la partita di {a}? Spariscono i progressi e il record.",delY:"Sì, cancella",exp1:"Esporta",noSaves:"Nessuna partita salvata.",saveInfo:"Livello {l} · Punti {p} · Pane {b}",inPlay:"in gioco",added:"Partita aggiunta",shieldI:"Scudo",shieldD:"Ne hai {n}. Ti salva da un colpo",best:"Record: {n}",newG:"Nuova partita",newY:"Sì, ricomincia",cancel:"Annulla",vibe:"Vibrazione",noVibe:"Questo telefono non permette alla pagina di vibrare.",ver:"Versione",play:"GIOCA",shop:"Negozio",share:"Condividi l'app",settings:"Impostazioni",pick:"Scegli il colore del pedone",go:"Via!",back:"Indietro",home:"Inizio",howTitle:"Come si gioca",ok:"Ho capito",skip:"Salta",paused:"Pausa",resume:"Continua",over:"Partita finita",retry:"Riprova dal livello {n}",info:"Sei arrivato al livello {l}. Punti fatti: {p}",wa:"Suggerisci con WhatsApp",waMsg:"Prova Pawn Hop, il gioco del pedone saltellante!",noLink:"Il link per gli amici arriva quando la pagina web è pubblicata.",lang:"Lingua",sound:"Musica e suoni",on:"Sì",off:"No",exp:"Esporta tutti i dati",imp:"Importa dati",copy:"Copia il testo qui sotto e salvalo in un file .dnl",saved:"Dati esportati",done:"Dati importati",bad:"Questo file non è di Pawn Hop. Scegli il file giusto.",other:"Questo file è di {a}, non di Pawn Hop. Scegli il file giusto.",getApp:"Vuoi scaricare l'applicazione giusta?",wallet:"Punti: {p}  ·  Pane: {b}",buy:"Compra",use:"Indossa",used:"Indossato",max:"Al massimo",gold:"Pane d'oro",goldD:"Ogni {s} s · vale 5 pani e ti rende immune 5 s",goldN:"Esce ogni tanto · vale 5 pani e ti rende immune 5 s",shakeI:"Scuoti-pane",shakeD:"Ne hai {n}. Uno per livello",shakeB:"Scuoti il pane",banana:"Banana sbucciata",pirate:"Cappello da pirata",straw:"Cappello di paglia",bandana:"Bandana",crown:"Corona",prop:"Cappello con elica",none:"Nessun cappello",free:"Si sblocca al livello {n}",gift:"Nuovo cappello!",mushroom:"Fungo",donut:"Ciambella",wizard:"Cappello da mago",frog:"Ranocchio",tut:["Striscia il dito: il pedone ti segue saltando una casella alla volta.","Prendi il pane. Non è obbligatorio.","Quando una fila si illumina, spostati: sta arrivando il laser.","Meteoriti (mirino rosso) e lame (squarcio) arrivano più avanti.","Resisti 1 minuto per passare il livello. Checkpoint ogni 5 livelli."]},
+en:{saves:"Saved games",saveQ:"Save this game?",saveQt:"If you choose No, the progress of this game is deleted.",yes:"Yes",no:"No",nameT:"Name or nickname",doSave:"Save",saveThis:"Save this game",savedNew:"{a}'s game is saved. Start a new one from zero?",resumeG:"Resume",del:"Delete",delQ:"Delete {a}'s game? Its progress and best score are lost.",delY:"Yes, delete",exp1:"Export",noSaves:"No saved games.",saveInfo:"Level {l} · Points {p} · Bread {b}",inPlay:"playing",added:"Game added",shieldI:"Shield",shieldD:"You have {n}. Saves you from one hit",best:"Best: {n}",newG:"New game",newY:"Yes, restart",cancel:"Cancel",vibe:"Vibration",noVibe:"This phone does not let the page vibrate.",ver:"Version",play:"PLAY",shop:"Shop",share:"Share the app",settings:"Settings",pick:"Choose your pawn's colour",go:"Go!",back:"Back",home:"Home",howTitle:"How to play",ok:"Got it",skip:"Skip",paused:"Paused",resume:"Resume",over:"Game over",retry:"Retry from level {n}",info:"You reached level {l}. Points scored: {p}",wa:"Suggest on WhatsApp",waMsg:"Try Pawn Hop, the hopping pawn game!",noLink:"The link for friends is ready once the web page is published.",lang:"Language",sound:"Music and sounds",on:"On",off:"Off",exp:"Export all data",imp:"Import data",copy:"Copy the text below and save it as a .dnl file",saved:"Data exported",done:"Data imported",bad:"This file is not from Pawn Hop. Pick the right file.",other:"This file is from {a}, not from Pawn Hop. Pick the right file.",getApp:"Get the right app?",wallet:"Points: {p}  ·  Bread: {b}",buy:"Buy",use:"Wear",used:"Wearing",max:"Maxed",gold:"Golden bread",goldD:"Every {s} s · worth 5 bread, 5 s of immunity",goldN:"Appears now and then · worth 5 bread, 5 s of immunity",shakeI:"Bread shake",shakeD:"You have {n}. One per level",shakeB:"Shake the bread",banana:"Peeled banana",pirate:"Pirate hat",straw:"Straw hat",bandana:"Bandana",crown:"Crown",prop:"Propeller cap",none:"No hat",free:"Unlocks at level {n}",gift:"New hat!",mushroom:"Mushroom",donut:"Donut",wizard:"Wizard hat",frog:"Little frog",tut:["Swipe: the pawn follows your finger, one square per hop.","Grab the bread. It's optional.","When a line lights up, move: a laser is coming.","Meteors (red crosshair) and blades (slashes) come later.","Survive 1 minute to level up. Checkpoint every 5 levels."]},
+es:{saves:"Partidas guardadas",saveQ:"¿Guardar esta partida?",saveQt:"Si eliges No, se borra el progreso de esta partida.",yes:"Sí",no:"No",nameT:"Nombre o apodo",doSave:"Guardar",saveThis:"Guardar esta partida",savedNew:"La partida de {a} está guardada. ¿Empezar una nueva desde cero?",resumeG:"Seguir",del:"Borrar",delQ:"¿Borrar la partida de {a}? Se pierden el progreso y el récord.",delY:"Sí, borrar",exp1:"Exportar",noSaves:"No hay partidas guardadas.",saveInfo:"Nivel {l} · Puntos {p} · Pan {b}",inPlay:"en juego",added:"Partida añadida",shieldI:"Escudo",shieldD:"Tienes {n}. Te salva de un golpe",best:"Récord: {n}",newG:"Nueva partida",newY:"Sí, empezar",cancel:"Cancelar",vibe:"Vibración",noVibe:"Este teléfono no permite que la página vibre.",ver:"Versión",play:"JUGAR",shop:"Tienda",share:"Compartir la app",settings:"Ajustes",pick:"Elige el color del peón",go:"¡Ya!",back:"Atrás",home:"Inicio",howTitle:"Cómo se juega",ok:"Entendido",skip:"Saltar",paused:"Pausa",resume:"Seguir",over:"Fin de la partida",retry:"Reintentar desde el nivel {n}",info:"Has llegado al nivel {l}. Puntos logrados: {p}",wa:"Recomendar por WhatsApp",waMsg:"¡Prueba Pawn Hop, el juego del peón saltarín!",noLink:"El enlace para amigos estará listo cuando se publique la página web.",lang:"Idioma",sound:"Música y sonidos",on:"Sí",off:"No",exp:"Exportar todos los datos",imp:"Importar datos",copy:"Copia el texto de abajo y guárdalo en un archivo .dnl",saved:"Datos exportados",done:"Datos importados",bad:"Este archivo no es de Pawn Hop. Elige el archivo correcto.",other:"Este archivo es de {a}, no de Pawn Hop. Elige el archivo correcto.",getApp:"¿Descargar la app correcta?",wallet:"Puntos: {p}  ·  Pan: {b}",buy:"Comprar",use:"Poner",used:"Puesto",max:"Al máximo",gold:"Pan de oro",goldD:"Cada {s} s · vale 5 panes y da 5 s de inmunidad",goldN:"Sale de vez en cuando · vale 5 panes y da 5 s de inmunidad",shakeI:"Sacude-pan",shakeD:"Tienes {n}. Uno por nivel",shakeB:"Sacudir el pan",banana:"Plátano pelado",pirate:"Sombrero pirata",straw:"Sombrero de paja",bandana:"Pañuelo",crown:"Corona",prop:"Gorra con hélice",none:"Sin sombrero",free:"Se desbloquea en el nivel {n}",gift:"¡Sombrero nuevo!",mushroom:"Seta",donut:"Rosquilla",wizard:"Sombrero de mago",frog:"Ranita",tut:["Desliza el dedo: el peón te sigue saltando de casilla en casilla.","Coge el pan. No es obligatorio.","Cuando se ilumine una fila, muévete: llega el láser.","Meteoritos (mira roja) y cuchillas (cortes) llegan más adelante.","Aguanta 1 minuto para subir de nivel. Control cada 5 niveles."]},
+de:{saves:"Gespeicherte Spiele",saveQ:"Dieses Spiel speichern?",saveQt:"Bei Nein wird der Fortschritt dieses Spiels gelöscht.",yes:"Ja",no:"Nein",nameT:"Name oder Spitzname",doSave:"Speichern",saveThis:"Dieses Spiel speichern",savedNew:"Das Spiel von {a} ist gespeichert. Ein neues bei null beginnen?",resumeG:"Fortsetzen",del:"Löschen",delQ:"Das Spiel von {a} löschen? Fortschritt und Rekord gehen verloren.",delY:"Ja, löschen",exp1:"Exportieren",noSaves:"Keine gespeicherten Spiele.",saveInfo:"Level {l} · Punkte {p} · Brot {b}",inPlay:"läuft",added:"Spiel hinzugefügt",shieldI:"Schild",shieldD:"Du hast {n}. Rettet dich vor einem Treffer",best:"Rekord: {n}",newG:"Neues Spiel",newY:"Ja, neu starten",cancel:"Abbrechen",vibe:"Vibration",noVibe:"Dieses Handy lässt die Seite nicht vibrieren.",ver:"Version",play:"SPIELEN",shop:"Laden",share:"App teilen",settings:"Einstellungen",pick:"Wähle die Farbe des Bauern",go:"Los!",back:"Zurück",home:"Start",howTitle:"So wird gespielt",ok:"Alles klar",skip:"Überspringen",paused:"Pause",resume:"Weiter",over:"Spiel vorbei",retry:"Neu ab Level {n}",info:"Du hast Level {l} erreicht. Erzielte Punkte: {p}",wa:"Per WhatsApp empfehlen",waMsg:"Probier Pawn Hop, das Spiel mit dem hüpfenden Bauern!",noLink:"Der Link für Freunde ist da, sobald die Webseite veröffentlicht ist.",lang:"Sprache",sound:"Musik und Töne",on:"An",off:"Aus",exp:"Alle Daten exportieren",imp:"Daten importieren",copy:"Kopiere den Text unten und speichere ihn als .dnl-Datei",saved:"Daten exportiert",done:"Daten importiert",bad:"Diese Datei ist nicht von Pawn Hop. Wähle die richtige Datei.",other:"Diese Datei ist von {a}, nicht von Pawn Hop. Wähle die richtige Datei.",getApp:"Die richtige App laden?",wallet:"Punkte: {p}  ·  Brot: {b}",buy:"Kaufen",use:"Aufsetzen",used:"Aufgesetzt",max:"Maximum",gold:"Goldbrot",goldD:"Alle {s} s · zählt 5 Brote, 5 s unverwundbar",goldN:"Erscheint ab und zu · zählt 5 Brote, 5 s unverwundbar",shakeI:"Brot-Schüttler",shakeD:"Du hast {n}. Einer pro Level",shakeB:"Brot schütteln",banana:"Geschälte Banane",pirate:"Piratenhut",straw:"Strohhut",bandana:"Kopftuch",crown:"Krone",prop:"Propellermütze",none:"Kein Hut",free:"Ab Level {n} freigeschaltet",gift:"Neuer Hut!",mushroom:"Pilz",donut:"Donut",wizard:"Zauberhut",frog:"Fröschlein",tut:["Wische: Der Bauer folgt deinem Finger, Feld für Feld.","Sammle Brot. Es ist freiwillig.","Wenn eine Reihe leuchtet, weg da: Der Laser kommt.","Meteoriten (rotes Fadenkreuz) und Klingen (Risse) kommen später.","Überlebe 1 Minute für das nächste Level. Checkpoint alle 5 Level."]},
+fr:{saves:"Parties sauvegardées",saveQ:"Sauvegarder cette partie ?",saveQt:"Si tu choisis Non, la progression de cette partie est effacée.",yes:"Oui",no:"Non",nameT:"Nom ou surnom",doSave:"Sauvegarder",saveThis:"Sauvegarder cette partie",savedNew:"La partie de {a} est sauvegardée. En commencer une nouvelle à zéro ?",resumeG:"Reprendre",del:"Supprimer",delQ:"Supprimer la partie de {a} ? Sa progression et son record sont perdus.",delY:"Oui, supprimer",exp1:"Exporter",noSaves:"Aucune partie sauvegardée.",saveInfo:"Niveau {l} · Points {p} · Pain {b}",inPlay:"en cours",added:"Partie ajoutée",shieldI:"Bouclier",shieldD:"Tu en as {n}. Il te sauve d’un coup",best:"Record : {n}",newG:"Nouvelle partie",newY:"Oui, recommencer",cancel:"Annuler",vibe:"Vibration",noVibe:"Ce téléphone ne permet pas à la page de vibrer.",ver:"Version",play:"JOUER",shop:"Boutique",share:"Partager l'appli",settings:"Réglages",pick:"Choisis la couleur du pion",go:"Go !",back:"Retour",home:"Accueil",howTitle:"Comment jouer",ok:"Compris",skip:"Passer",paused:"Pause",resume:"Reprendre",over:"Partie terminée",retry:"Rejouer au niveau {n}",info:"Tu as atteint le niveau {l}. Points marqués : {p}",wa:"Suggérer par WhatsApp",waMsg:"Essaie Pawn Hop, le jeu du pion sauteur !",noLink:"Le lien pour les amis sera prêt une fois la page web publiée.",lang:"Langue",sound:"Musique et sons",on:"Oui",off:"Non",exp:"Exporter toutes les données",imp:"Importer des données",copy:"Copie le texte ci-dessous et enregistre-le en fichier .dnl",saved:"Données exportées",done:"Données importées",bad:"Ce fichier ne vient pas de Pawn Hop. Choisis le bon fichier.",other:"Ce fichier vient de {a}, pas de Pawn Hop. Choisis le bon fichier.",getApp:"Télécharger la bonne appli ?",wallet:"Points : {p}  ·  Pain : {b}",buy:"Acheter",use:"Porter",used:"Porté",max:"Au maximum",gold:"Pain d'or",goldD:"Toutes les {s} s · vaut 5 pains, 5 s d'immunité",goldN:"Apparaît parfois · vaut 5 pains, 5 s d'immunité",shakeI:"Secoue-pain",shakeD:"Tu en as {n}. Un par niveau",shakeB:"Secouer le pain",banana:"Banane épluchée",pirate:"Chapeau de pirate",straw:"Chapeau de paille",bandana:"Bandana",crown:"Couronne",prop:"Casquette à hélice",none:"Sans chapeau",free:"Débloqué au niveau {n}",gift:"Nouveau chapeau !",mushroom:"Champignon",donut:"Beignet",wizard:"Chapeau de magicien",frog:"Grenouille",tut:["Glisse le doigt : le pion te suit, une case par saut.","Attrape le pain. Ce n'est pas obligatoire.","Quand une rangée s'allume, bouge : le laser arrive.","Météorites (viseur rouge) et lames (entailles) viennent plus tard.","Tiens 1 minute pour changer de niveau. Point de contrôle tous les 5 niveaux."]}
 };
 
 /* ---------- saved data ---------- */
 const KEY="pawnhop.v1";
-const def=()=>({lang:null,sound:true,color:0,points:0,bread:0,hat:"none",hats:[],gold:0,shakes:0,cp:1,tut:false,best:0,vibe:false});
-function clean(d){const s=def();if(d&&typeof d==="object")for(const k in s){const v=d[k];if(k==="lang"){if(L[v])s.lang=v}else if(k==="hats"){if(Array.isArray(v))s.hats=v.filter(x=>typeof x==="string")}else if(typeof v===typeof s[k]&&(typeof v!=="number"||(isFinite(v)&&v>=0)))s[k]=v}
+const def=()=>({lang:null,sound:true,color:0,points:0,bread:0,hat:"none",hats:[],gold:0,shakes:0,cp:1,tut:false,best:0,vibe:false,shields:0,name:"",slot:"",saves:[]});
+/* what belongs to one game (the rest are phone settings) */
+const PROG=["color","points","bread","hat","hats","gold","shakes","shields","cp","best"];
+const prog=o=>JSON.parse(JSON.stringify(Object.fromEntries(PROG.map(k=>[k,o[k]]))));
+function clean(d){const s=def();if(d&&typeof d==="object")for(const k in s){const v=d[k];if(k==="saves"){if(Array.isArray(v))s.saves=v.filter(x=>x&&x.p&&typeof x.p==="object").map(x=>({id:String(x.id),name:String(x.name).slice(0,20),date:String(x.date),p:prog(clean(x.p))}))}else if(k==="lang"){if(L[v])s.lang=v}else if(k==="hats"){if(Array.isArray(v))s.hats=v.filter(x=>typeof x==="string")}else if(typeof v===typeof s[k]&&(typeof v!=="number"||(isFinite(v)&&v>=0)))s[k]=v}
  s.color=Math.min(8,Math.floor(s.color));s.gold=Math.min(4,Math.floor(s.gold));return s}
 let S=def();try{S=clean(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const save=()=>{if(S.slot){const e=S.saves.find(x=>x.id===S.slot);if(e)e.p=prog(S);else S.slot=""}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let lang=S.lang||(navigator.language||"it").slice(0,2);if(!L[lang])lang="it";
-const T=(k,o)=>{let s=L[lang][k];if(o)for(const a in o)s=s.replace("{"+a+"}",o[a]);return s};
+const T=(k,o)=>{let s=L[lang][k];if(o)for(const a in o)s=s.replace("{"+a+"}",()=>o[a]);return s};
 
 /* ---------- sound ---------- */
 let AC=null,master=null,musicT=0,step=0;
@@ -2506,10 +2524,29 @@ function drawPawn(x,y,s,color,hat,t,jump=0){
  for(const k of[-1,1])ell(x+k*s*.19,hy+s*.08,s*.045,s*.028,"rgba(255,90,120,.55)");
  drawHat(x,hy-r*.82,s,hat,t);cx.restore()}
 function drawHat(x,y,s,hat,t){
- if(hat==="banana"){poly([[x-s*.05,y-s*.28],[x+s*.03,y-s*.28],[x+s*.02,y-s*.2]],"#8a6116",s);dome(x,y,s*.17,s*.24,"#fff3b8",s);
-  for(const[k,h]of[[-1,.04],[1,.04],[0,.1]]){cx.beginPath();cx.moveTo(x-s*.1+k*s*.08,y-s*.1);cx.quadraticCurveTo(x+k*s*.36,y-s*.16,x+k*s*.33,y+s*h);cx.quadraticCurveTo(x+k*s*.18,y-s*.02,x+s*.1+k*s*.02,y);cx.closePath();cx.fillStyle="#ffd93d";cx.fill();ink(s)}}
- else if(hat==="pirate"){cx.beginPath();cx.moveTo(x-s*.4,y+s*.02);cx.quadraticCurveTo(x-s*.3,y-s*.3,x,y-s*.34);cx.quadraticCurveTo(x+s*.3,y-s*.3,x+s*.4,y+s*.02);cx.quadraticCurveTo(x,y-s*.09,x-s*.4,y+s*.02);cx.fillStyle="#33304a";cx.fill();ink(s);
-  ell(x,y-s*.18,s*.07,s*.062,"#fff");cx.fillStyle="#fff";cx.fillRect(x-s*.035,y-s*.15,s*.07,s*.05);for(const k of[-1,1])ell(x+k*s*.025,y-s*.185,s*.017,s*.017,INK)}
+ if(hat==="banana"){
+  const skin=(pts,fill)=>{cx.beginPath();cx.moveTo(x+pts[0]*s,y+pts[1]*s);for(let i=2;i<pts.length;i+=4)cx.quadraticCurveTo(x+pts[i]*s,y+pts[i+1]*s,x+pts[i+2]*s,y+pts[i+3]*s);cx.closePath();cx.fillStyle=fill;cx.fill();ink(s)};
+  /* the fruit, curved, sticking out of the peel */
+  skin([-.12,.02, -.17,-.3,.02,-.5, .1,-.57,.17,-.48, .1,-.3,.13,.02],"#fff1c2");
+  line(x-s*.03,y-s*.34,x+s*.07,y-s*.47,"#e9cf85",s*.022);ell(x+s*.11,y-s*.52,s*.035,s*.03,"#7a4b17",s*.5);
+  /* back flap, then the two that fall over the head, with their pale inside */
+  skin([-.15,.02, -.2,-.2,-.3,-.25, -.12,-.2,.02,-.06],"#f2b705");
+  for(const k of[-1,1]){skin([k*.02,-.08, k*.3,-.22,k*.39,.08, k*.43,.24,k*.34,.27, k*.3,.04,k*.13,.08, 0,.12,k*.02,-.08],"#ffd21f");
+   cx.beginPath();cx.moveTo(x+k*s*.07,y-s*.07);cx.quadraticCurveTo(x+k*s*.27,y-s*.1,x+k*s*.33,y+s*.13);cx.strokeStyle="#fff0a8";cx.lineWidth=s*.04;cx.stroke()}
+  skin([-.13,-.02, 0,-.12,.13,-.02, .09,.1,0,.16, -.09,.1,-.13,-.02],"#ffdf3d");
+  ell(x-s*.04,y+s*.04,s*.014,s*.02,"#8a5a12");ell(x+s*.05,y-s*.01,s*.01,s*.012,"#8a5a12")}
+ else if(hat==="pirate"){
+  const path=(fill,fn)=>{cx.beginPath();fn();cx.closePath();cx.fillStyle=fill;cx.fill();ink(s)};
+  /* red bandana band that hugs the head */
+  path("#d6263c",()=>{cx.moveTo(x-s*.29,y+s*.13);cx.quadraticCurveTo(x,y-s*.05,x+s*.29,y+s*.13);cx.lineTo(x+s*.27,y+s*.01);cx.quadraticCurveTo(x,y-s*.17,x-s*.27,y+s*.01)});
+  /* tall crown */
+  path("#2a2740",()=>{cx.moveTo(x-s*.3,y-s*.02);cx.bezierCurveTo(x-s*.33,y-s*.52,x+s*.33,y-s*.52,x+s*.3,y-s*.02)});
+  /* brim with the two turned-up corners */
+  path("#1b1830",()=>{cx.moveTo(x-s*.52,y-s*.2);cx.quadraticCurveTo(x-s*.34,y-s*.1,x-s*.22,y-s*.13);cx.quadraticCurveTo(x,y-s*.2,x+s*.22,y-s*.13);cx.quadraticCurveTo(x+s*.34,y-s*.1,x+s*.52,y-s*.2);cx.quadraticCurveTo(x+s*.45,y+s*.11,x+s*.26,y+s*.07);cx.quadraticCurveTo(x,y-s*.07,x-s*.26,y+s*.07);cx.quadraticCurveTo(x-s*.45,y+s*.11,x-s*.52,y-s*.2)});
+  cx.beginPath();cx.moveTo(x-s*.48,y-s*.15);cx.quadraticCurveTo(x-s*.34,y-s*.07,x-s*.22,y-s*.1);cx.quadraticCurveTo(x,y-s*.17,x+s*.22,y-s*.1);cx.quadraticCurveTo(x+s*.34,y-s*.07,x+s*.48,y-s*.15);cx.strokeStyle="#ffcc33";cx.lineWidth=s*.035;cx.stroke();
+  /* skull and crossbones */
+  for(const k of[-1,1])line(x-s*.11,y-s*.28-k*s*.07,x+s*.11,y-s*.28+k*s*.07,"#fff",s*.03);
+  ell(x,y-s*.3,s*.078,s*.07,"#fff",s*.5);cx.fillStyle="#fff";cx.fillRect(x-s*.04,y-s*.27,s*.08,s*.05);for(const k of[-1,1])ell(x+k*s*.028,y-s*.3,s*.019,s*.022,INK)}
  else if(hat==="straw"){ell(x,y,s*.42,s*.12,"#f2bf45",s);dome(x,y-s*.02,s*.22,s*.22,"#ffd970",s);cx.fillStyle="#2f8fe0";cx.fillRect(x-s*.205,y-s*.09,s*.41,s*.06)}
  else if(hat==="bandana"){poly([[x+s*.2,y+s*.04],[x+s*.42,y+s*.06],[x+s*.34,y+s*.16]],"#9b4fe0",s);dome(x,y+s*.08,s*.27,s*.23,"#9b4fe0",s);for(const[a,b]of[[-.13,0],[0,-.08],[.13,0]])ell(x+a*s,y+b*s,s*.03,s*.03,"#fff")}
  else if(hat==="crown"){poly([[x-s*.24,y+s*.04],[x-s*.29,y-s*.27],[x-s*.12,y-s*.13],[x,y-s*.33],[x+s*.12,y-s*.13],[x+s*.29,y-s*.27],[x+s*.24,y+s*.04]],"#ffd23f",s);for(const[a,b]of[[-.29,-.27],[0,-.33],[.29,-.27]])ell(x+a*s,y+b*s,s*.035,s*.035,"#fff1a8",s*.6);ell(x,y-s*.05,s*.05,s*.05,"#ff3d68",s*.6)}
@@ -2542,16 +2579,16 @@ $("hBreadIcon").innerHTML=BREADIMG;
 
 /* ---------- game ---------- */
 let G=null,state="menu";
-const LEVEL_TIME=90, BREAD_EVERY=2;
+const LEVEL_TIME=60, BREAD_EVERY=2;
 const rnd=n=>Math.floor(Math.random()*n);
 const inB=(u,v)=>u>=0&&u<8&&v>=0&&v<8;
 function newGame(level){
- G={level,t:0,clock:0,u:3,v:6,hop:null,queue:[],breads:[],breadT:1,goldT:goldEvery(),immune:0,
+ G={level,t:0,clock:0,u:3,v:6,hop:null,queue:[],breads:[],breadT:1,goldT:goldEvery(),immune:0,guard:0,quake:0,
   lasers:[],nextRp:rnd(2),phase:0,laserT:0,fire:0,parity:0,meteors:[],metT:6,saws:[],sawT:7,cuts:[],parts:[],points:0,shakeUsed:false,sec:0};
  startLevel();spawnBread(false)}
 function startLevel(){G.t=0;G.phase=0;G.laserT=1;G.fire=0;G.lasers=[];G.meteors=[];G.saws=[];G.cuts=[];G.metT=6;G.sawT=8;G.shakeUsed=false;
  $("hLevel").textContent="LV"+G.level;updateShake()}
-function goldEvery(){return[0,60,50,40,35][S.gold]||0}
+function goldEvery(){return[0,60,50,40,30][S.gold]||0}
 function occupied(u,v){return G.breads.some(b=>b.u===u&&b.v===v)||(G.u===u&&G.v===v)}
 function spawnBread(gold){for(let i=0;i<60;i++){const u=rnd(8),v=rnd(8);if(!occupied(u,v)){G.breads.push({u,v,gold,born:G.clock});return}}}
 const cutAt=(u,v)=>G.cuts.some(c=>c.u===u&&c.v===v&&c.t>0);
@@ -2596,28 +2633,31 @@ function hopping(dt){
   if(cutAt(u,v)||Math.abs(u-G.u)+Math.abs(v-G.v)!==1){G.queue=[];return}
   G.hop={fu:G.u,fv:G.v,p:0,d:G.queue.length>1?.085:.14};G.u=u;G.v=v;tone(320,.07,"square",.03,0,560)}}
 function eat(){G.breads=G.breads.filter(b=>{if(b.u!==G.u||b.v!==G.v)return true;
-  const n=b.gold?5:1;S.bread+=n;const p=b.gold?50:10;S.points+=p;G.points+=p;
+  const n=b.gold?5:1;S.bread+=n;const p=b.gold?25:5;S.points+=p;G.points+=p;
   buzz(b.gold?[30,40,30]:20);if(b.gold){G.immune=5;tone(110,.9,"sawtooth",.1,0,880)}else{tone(988,.08);tone(1319,.12,"square",.07,.08)}
   save();return false});$("hBread").textContent=S.bread}
 const HATFREE={3:"banana",6:"pirate",9:"straw",12:"bandana",15:"mushroom",18:"donut",21:"wizard",24:"frog"};
 function grantHats(lv){let got=null;for(const k in HATFREE)if(+k<=lv&&!S.hats.includes(HATFREE[k])){got=HATFREE[k];S.hats.push(got)}return got}
 function record(){if(G&&G.points>S.best){S.best=G.points;save()}}
-function best(){$("bestLine").textContent=S.best?"🏆 "+T("best",{n:S.best}):""}
-function levelUp(){G.level++;S.points+=100;G.points+=100;
+function best(){let b=S.best,n=S.name;for(const x of S.saves)if(x.p.best>b){b=x.p.best;n=x.name}
+ $("bestLine").textContent=b?"🏆 "+T("best",{n:b})+(n?" · "+n:""):""}
+function levelUp(){G.level++;S.points+=50;G.points+=50;
  let extra="";if(G.level%5===0)S.cp=Math.max(S.cp,G.level);const h=grantHats(G.level);if(h){S.hat=h;extra=T("gift")}
  record();save();buzz([40,60,40]);startLevel();big("LV"+G.level,1700);if(extra)setTimeout(()=>{if(state==="play")big("🎩",900)},1700);
  [523,659,784,1047].forEach((f,i)=>tone(f,.18,"square",.08,i*.1))}
 let bigT=0;
 function big(txt,ms){const b=$("big");b.textContent=txt;b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop");clearTimeout(bigT);bigT=setTimeout(()=>b.textContent="",ms)}
 function die(){
- if(state!=="play"||G.immune>0)return;state="dead";tone(300,.7,"sawtooth",.12,0,50);buzz(200);record();
+ if(state!=="play"||G.immune>0||G.guard>0)return;
+ if(S.shields>0){S.shields--;G.guard=1;save();shieldHud();buzz([60,40,60]);tone(660,.3,"triangle",.14,0,1320);burst(G.u+.5,G.v+.5,"#8fe3ff");return}
+ state="dead";tone(300,.7,"sawtooth",.12,0,50);buzz(200);record();
  burst(G.u+.5,G.v+.5,COLORS[S.color]);save();
  const from=Math.max(1,Math.floor(G.level/5)*5);G.restart=from;
  $("deadInfo").textContent=T("info",{l:G.level,p:G.points});$("retryBtn").textContent=T("retry",{n:from});
  $("big").textContent="";setTimeout(()=>{if(state==="dead")show("dead")},700)}
 function update(dt){
- G.clock+=dt;G.t+=dt;G.sec+=dt;if(G.sec>=1){G.sec-=1;S.points++;G.points++}
- if(G.immune>0)G.immune-=dt;
+ G.clock+=dt;G.t+=dt;G.sec+=dt;if(G.sec>=2){G.sec-=2;S.points++;G.points++}
+ if(G.immune>0)G.immune-=dt;if(G.guard>0)G.guard-=dt;
  hopping(dt);
  G.breadT-=dt;if(G.breadT<=0){G.breadT=BREAD_EVERY;spawnBread(false)}
  if(goldEvery()){G.goldT-=dt;if(G.goldT<=0){G.goldT=goldEvery();spawnBread(true)}}
@@ -2634,7 +2674,7 @@ function doShake(){if(!G||G.shakeUsed||state!=="play"||!G.breads.length)return;
  if(!free.length)return;
  G.shakeUsed=true;S.shakes=Math.max(0,S.shakes-1);save();
  for(const b of G.breads){if(!free.length)break;const[u,v]=free.splice(rnd(free.length),1)[0];b.u=u;b.v=v;b.born=G.clock}
- tone(200,.4,"triangle",.12,0,700);buzz(60);updateShake()}
+ G.quake=.45;tone(200,.4,"triangle",.12,0,700);buzz(60);updateShake()}
 $("shakeBtn").onpointerdown=$("shakeBtn").onclick=()=>doShake();
 
 /* ---------- render ---------- */
@@ -2643,6 +2683,7 @@ function render(){
  bg.addColorStop(0,`hsl(${hue},48%,30%)`);bg.addColorStop(1,`hsl(${hue},55%,12%)`);cx.fillStyle=bg;cx.fillRect(0,0,W,H);
  if(!G)return;
  const t=G.clock;
+ cx.save();if(G.quake>0){const k=6*G.quake/.45;cx.translate(Math.sin(performance.now()/14)*k,Math.cos(performance.now()/11)*k*.6)}
  const a=P(0,8),b=P(8,8),th=BW*.04;poly([[a.x,a.y],[b.x,b.y],[b.x,b.y+th],[a.x,a.y+th]],"#4f7fb0");
  for(let v=0;v<8;v++)for(let u=0;u<8;u++)quad(u,v,1,1,(u+v)%2?"#a9dcf7":"#fbfdff");
  /* slits */
@@ -2658,7 +2699,8 @@ function render(){
  things.push({v:pv+.1,f:()=>{const p=P(pu+.5,pv+.68);ell(p.x,p.y,p.s*(.36-jump*.1),p.s*(.14-jump*.04),"rgba(0,0,0,.25)");
    const y=p.y-jump*p.s*.45;
    if(G.immune>0){const r=p.s*(.9+.08*Math.sin(t*18)),g=cx.createRadialGradient(p.x,y-p.s*.5,0,p.x,y-p.s*.5,r);g.addColorStop(0,"rgba(40,150,255,.85)");g.addColorStop(.55,"rgba(30,120,255,.5)");g.addColorStop(1,"rgba(30,120,255,0)");cx.fillStyle=g;cx.beginPath();cx.arc(p.x,y-p.s*.5,r,0,7);cx.fill()}
-   if(state!=="dead")drawPawn(p.x,y,p.s,COLORS[S.color],S.hat,t,jump)}});
+   if(state!=="dead")drawPawn(p.x,y,p.s,COLORS[S.color],S.hat,t,jump);
+   if(G.guard>0){cx.beginPath();cx.ellipse(p.x,y-p.s*.55,p.s*.58,p.s*.75,0,0,7);cx.fillStyle="rgba(150,235,255,.28)";cx.fill();cx.strokeStyle="#35c8ff";cx.lineWidth=p.s*.07;cx.stroke()}}});
  things.sort((x,y)=>x.v-y.v).forEach(o=>o.f());
  /* saw blades */
  for(const s of G.saws)if(s.wait<=0){const p=P(s.x,s.v+.5),r=p.s*.6,y=p.y-r*.45,pts=[];for(let i=0;i<20;i++){const an=i/20*6.283+t*14*s.dir,q=i%2?r:r*.72;pts.push([p.x+Math.cos(an)*q,y+Math.sin(an)*q])}poly(pts,"#ff3347",p.s);ell(p.x,y,r*.6,r*.6,"#ff7b86",p.s);eyes(p.x,y-r*.1,p.s,p.s*.09,true);line(p.x-r*.2,y+r*.3,p.x+r*.2,y+r*.3,INK,p.s*.05)}
@@ -2675,10 +2717,10 @@ function render(){
   else if(m.t<=0){const r=p.s*(.5-m.t*1.2),pts=[];for(let i=0;i<18;i++){const an=i*.349,q=i%2?r*.55:r;pts.push([p.x+Math.cos(an)*q,p.y+Math.sin(an)*q*.7])}cx.globalAlpha=Math.max(0,1+m.t*2.8);poly(pts,"#ffcf2e",p.s);ell(p.x,p.y,r*.36,r*.26,"#fff");cx.globalAlpha=1}}
  for(const q of G.parts){const p=P(q.u,q.v);ell(p.x,p.y-(.6-q.t)*p.s,p.s*.07*q.t*2,p.s*.07*q.t*2,q.c)}
  if(G.immune>0){cx.fillStyle="#7fc4ff";const w=Math.min(220,W*.6);cx.fillRect(BX-w/2,BY-26,w*Math.max(0,G.immune)/5,8)}
-}
+ cx.restore()}
 let last=0;
 function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
- if(state==="play"){update(dt);music(dt)}
+ if(state==="play"){update(dt);music(dt);if(G.quake>0)G.quake-=dt}
  if(G&&(state==="play"||state==="dead")){for(const q of G.parts){q.u+=q.du*dt;q.v+=q.dv*dt;q.t-=dt}G.parts=G.parts.filter(q=>q.t>0)}
  render();requestAnimationFrame(frame)}
 
@@ -2698,10 +2740,11 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden){record();i
 
 /* ---------- screens ---------- */
 function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id))}
-function hud(on){$("hudL").style.display=$("hudR").style.display=on?"flex":"none";updateShake()}
+function shieldHud(){const e=$("hShield");e.textContent="🛡️ "+S.shields;e.hidden=!S.shields}
+function hud(on){shieldHud();$("hudL").style.display=$("hudR").style.display=on?"flex":"none";updateShake()}
 function go(id){
  if(id==="home"){record();best();state="menu";G=null;hud(false);$("big").textContent=""}
- if(id==="shop")shop();if(id==="share")share();if(id==="settings"){$("expText").hidden=true;$("dataMsg").textContent=""}
+ if(id==="shop")shop();if(id==="saves")saves();if(id==="share")share();if(id==="settings"){$("expText").hidden=true;$("dataMsg").textContent=""}
  if(id!=="home")hud(false);show(id)}
 document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
 $("playBtn").onclick=()=>{audio();colors();show("pick")};
@@ -2721,7 +2764,7 @@ $("resumeBtn").onclick=()=>{audio();state="play";show("");
  /* golden bread bought or upgraded during the pause starts its own countdown */
  const g=goldEvery();if(g&&(G.goldT<=0||G.goldT>g))G.goldT=g;updateShake()};
 $("pauseShop").onclick=()=>go("shop");
-$("shopBack").onclick=()=>{if(state==="pause"&&G){hud(true);$("hBread").textContent=S.bread;show("pause")}else go("home")};
+$("shopBack").onclick=()=>{if(state==="pause"&&G){hud(true);$("hBread").textContent=S.bread;shieldHud();show("pause")}else go("home")};
 $("quitBtn").onclick=()=>go("home");
 
 /* ---------- shop ---------- */
@@ -2731,9 +2774,11 @@ function card(title,sub,label,disabled,fn){const d=document.createElement("div")
  const b=document.createElement("button");b.className="small";b.innerHTML=label;b.disabled=disabled;b.onclick=()=>{audio();fn();save();tone(784,.1);shop()};d.append(s,b);$("items").appendChild(d)}
 function shop(){
  $("wallet").textContent=T("wallet",{p:S.points,b:S.bread});$("items").innerHTML="";
- const secs=[60,50,40,35],gc=GOLDCOST[S.gold];
+ const secs=[60,50,40,30],gc=GOLDCOST[S.gold];
  card("✨ "+T("gold"),S.gold?T("goldD",{s:secs[S.gold-1]}):T("goldN"),S.gold>=4?T("max"):`${T("buy")} ${BREADIMG}${gc}`,S.gold>=4||S.bread<gc,()=>{S.bread-=gc;S.gold++});
+ $("items").lastChild.firstChild.insertAdjacentHTML("beforeend",`<i class="bars">${[0,1,2,3].map(i=>`<b${i<S.gold?' class="on"':""}></b>`).join("")}</i>`);
  card("📳 "+T("shakeI"),T("shakeD",{n:S.shakes}),`${T("buy")} ${BREADIMG}50`,S.bread<50,()=>{S.bread-=50;S.shakes++});
+ card("🛡️ "+T("shieldI"),T("shieldD",{n:S.shields}),`${T("buy")} ${BREADIMG}75`,S.bread<75,()=>{S.bread-=75;S.shields++});
  for(const[id,cost,lv]of HATS){const own=id==="none"||S.hats.includes(id),on=S.hat===id;
   card(T(id),own||!lv?"":T("free",{n:lv}),on?T("used"):own?T("use"):lv?"🔒":`${T("buy")} ⭐${cost}`,on||(!own&&(!!lv||S.points<cost)),()=>{if(!own){S.points-=cost;S.hats.push(id)}S.hat=id});
   const c=document.createElement("canvas");c.width=c.height=112;c.style.cssText="width:56px;height:56px;flex:0 0 56px";$("items").lastChild.prepend(c);
@@ -2752,20 +2797,50 @@ function texts(){document.documentElement.lang=lang;document.querySelectorAll("[
 $("langSel").onchange=e=>{lang=S.lang=e.target.value;save();texts()};
 $("soundBtn").onclick=()=>{S.sound=!S.sound;save();audio();texts()};
 $("vibeBtn").onclick=()=>{S.vibe=!S.vibe;save();buzz(120);texts()};
-$("newBtn").onclick=()=>show("confirm");
-$("newNo").onclick=()=>show("settings");
-$("newYes").onclick=()=>{S.cp=1;save();go("home")};
+/* one screen for every question */
+function ask(title,text,btns,name){$("askTitle").textContent=title;$("askText").textContent=text||"";
+ const inp=$("askName");inp.hidden=name===undefined;inp.value=name||"";inp.placeholder=T("nameT");
+ const box=$("askBtns");box.innerHTML="";for(const[label,main,fn]of btns){const b=document.createElement("button");b.textContent=label;if(main)b.className="main";b.onclick=fn;box.appendChild(b)}
+ show("ask")}
+const hasProgress=()=>S.points>0||S.bread>0||S.cp>1||S.hats.length>0||S.gold>0||S.shakes>0||S.shields>0;
+function fresh(){const d=def();for(const k of PROG)S[k]=d[k];S.slot="";S.name="";save()}
+function store(name){const id=Date.now().toString(36)+rnd(1e6).toString(36);S.saves.push({id,name,date:new Date().toISOString(),p:prog(S)});S.slot=id;S.name=name;save()}
+function askName(done,back){const ok=()=>{const n=$("askName").value.trim().slice(0,20);if(!n){$("askName").focus();return}store(n);done()};
+ ask(T("doSave"),"",[[T("doSave"),true,ok],[T("cancel"),false,back]],"");$("askName").onkeydown=e=>{if(e.key==="Enter")ok()}}
+/* before the current game is replaced, offer to save it if it is not saved yet */
+function keepThen(next,back){if(S.slot||!hasProgress())return next();
+ ask(T("saveQ"),T("saveQt"),[[T("yes"),true,()=>askName(next,back)],[T("no"),false,next],[T("cancel"),false,back]])}
+$("newBtn").onclick=()=>{const back=()=>go("settings"),start=()=>{fresh();go("home")};
+ if(S.slot)ask(T("newG"),T("savedNew",{a:S.name}),[[T("newY"),true,start],[T("cancel"),false,back]]);
+ else if(hasProgress())keepThen(start,back);
+ else start()};
+function loadSlot(e){keepThen(()=>{const x=S.saves.find(y=>y.id===e.id);S.slot="";Object.assign(S,prog(x.p));S.slot=x.id;S.name=x.name;grantHats(S.cp);save();audio();colors();show("pick")},()=>go("saves"))}
+function deleteSlot(e){ask(T("del"),T("delQ",{a:e.name}),[[T("delY"),true,()=>{S.saves=S.saves.filter(x=>x.id!==e.id);if(S.slot===e.id)fresh();save();go("saves")}],[T("cancel"),false,()=>go("saves")]])}
+function saves(){$("expGame").hidden=true;$("savesMsg").textContent="";$("saveThisBtn").hidden=!!S.slot||!hasProgress();
+ const box=$("slots");box.innerHTML="";
+ for(const e of S.saves){const d=document.createElement("div");d.className="card slot";const t=document.createElement("span");t.textContent=e.name+(e.id===S.slot?" · "+T("inPlay"):"");
+  const m=document.createElement("small");m.textContent=T("saveInfo",{l:e.p.cp,p:e.p.points,b:e.p.bread});t.appendChild(m);const row=document.createElement("div");
+  for(const[k,fn]of[["resumeG",loadSlot],["exp1",exportSlot],["del",deleteSlot]]){const b=document.createElement("button");b.className="small";b.textContent=T(k);b.onclick=()=>fn(e);row.appendChild(b)}
+  d.append(t,row);box.appendChild(d)}
+ if(!S.saves.length){const p=document.createElement("p");p.textContent=T("noSaves");box.appendChild(p)}}
+$("savesBtn").onclick=()=>go("saves");
+$("saveThisBtn").onclick=()=>askName(()=>go("saves"),()=>go("saves"));
 $("howBtn").onclick=()=>tutorial(()=>show("settings"));
-$("expBtn").onclick=()=>{const txt=JSON.stringify({app:"Pawn Hop Dnl. App",type:"progress",format:1,version:VERSION,date:new Date().toISOString(),data:S},null,1);
- const d=new Date(),name=`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,"0")}.${String(d.getDate()).padStart(2,"0")}-PawnHop.dnl`;
- if(publicUrl()){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"application/json"}));a.download=name;a.click();$("dataMsg").textContent=T("saved")}
- else{const x=$("expText");x.hidden=false;x.value=txt;x.select();$("dataMsg").textContent=T("copy")}};
-$("impBtn").onclick=()=>$("impFile").click();
-$("impFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;const m=$("dataMsg");
+function exportFile(type,data,label,area,msg){
+ const txt=JSON.stringify({app:"Pawn Hop Dnl. App",type,format:1,version:VERSION,date:new Date().toISOString(),data},null,1);
+ const d=new Date(),z=n=>String(n).padStart(2,"0"),name=`${d.getFullYear()}.${z(d.getMonth()+1)}.${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())} PawnHop${label}.dnl`;
+ if(publicUrl()){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"application/json"}));a.download=name;a.click();msg.textContent=T("saved")}
+ else{area.hidden=false;area.value=txt;area.select();msg.textContent=T("copy")}}
+$("expBtn").onclick=()=>exportFile("progress",S,"",$("expText"),$("dataMsg"));
+function exportSlot(e){exportFile("game",{name:e.name,p:e.p}," "+e.name.replace(/[^\p{L}\p{N} ]/gu,"").trim(),$("expGame"),$("savesMsg"))}
+$("impBtn").onclick=$("impGame").onclick=()=>$("impFile").click();
+$("impFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;const inSaves=$("saves").classList.contains("on"),m=$(inSaves?"savesMsg":"dataMsg");
  try{const o=JSON.parse(await f.text());
   if(o.app!=="Pawn Hop Dnl. App"){m.textContent=typeof o.app==="string"?T("other",{a:o.app.replace(/ Dnl\. App$/,"")})+" ":T("bad");
    if(typeof o.app==="string"){const a=document.createElement("a");a.className="btn";a.target="_blank";a.rel="noopener";a.textContent=T("getApp");a.href="https://play.google.com/store/search?c=apps&q="+encodeURIComponent(o.app);m.appendChild(a)}return}
-  S=clean(o.data);if(S.lang)lang=S.lang;save();texts();m.textContent=T("done")}
+  if(o.type==="game"){const x=clean({saves:[{id:Date.now().toString(36)+"i",name:o.data.name,date:o.date,p:o.data.p}]}).saves[0];if(!x){m.textContent=T("bad");return}
+   S.saves.push(x);save();if(inSaves)saves();m.textContent=T("added");return}
+  const kept=S.saves;S=clean(o.data);if(!Array.isArray(o.data.saves))S.saves=kept;if(S.lang)lang=S.lang;save();texts();if(inSaves)saves();m.textContent=T("done")}
  catch(err){m.textContent=T("bad")}};
 
 document.querySelectorAll(".sig").forEach(e=>e.innerHTML=`<div style="text-align:center"><div class="lab" aria-label="Dnl. Lab idea"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect x="1.5" y="1.5" width="29" height="29" rx="8" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 8v6.5L7.5 23a2 2 0 0 0 1.8 3h13.4a2 2 0 0 0 1.8-3L20 14.5V8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M10.5 8h11" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="21" r="2.3" fill="#ff5a1f"/></svg><span><b>Dnl<i>.</i> Lab</b> <em>idea</em></span></div><p class="ver"><span data-t="ver"></span> ${VERSION} · Pawn Hop</p></div>`);
